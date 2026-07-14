@@ -1,0 +1,1104 @@
+*/<!DOCTYPE html>
+<html lang="en" class="transition-colors duration-500">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎓 College Attendance Manager</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js for visualization (Feature 9) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom CSS variables for theme management and smooth transitions */
+        :root {
+            --color-bg: #f8f8fb;
+            --color-card: #ffffff;
+            --color-text: #1f2937;
+            --color-primary: #8b5cf6; /* Violet-500 */
+            --color-secondary: #ec4899; /* Pink-500 */
+            --color-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --color-success: #10b981; /* Emerald-500 */
+            --color-warning: #f59e0b; /* Amber-500 */
+            --color-danger: #ef4444; /* Red-500 */
+        }
+        .dark {
+            --color-bg: #111827;
+            --color-card: #1f2937;
+            --color-text: #f3f4f6;
+            --color-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Applying variables via Tailwind custom properties */
+        .bg-page { background-color: var(--color-bg); }
+        .bg-card { background-color: var(--color-card); }
+        .text-default { color: var(--color-text); }
+        .shadow-custom { box-shadow: var(--color-shadow); }
+
+        /* Custom scrollbar for a clean look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--color-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--color-secondary); }
+
+        /* Animation for card entry (Feature 10) */
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeInSlide {
+            animation: fadeInSlide 0.5s ease-out;
+        }
+
+        /* Transition utility for all elements */
+        * {
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+
+        /* Hide content pages by default, only showing the active one */
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-page text-default font-sans min-h-screen">
+    <!-- Main Application Container -->
+    <div id="app" class="flex flex-col min-h-screen">
+        
+        <!-- Header & Navigation Bar -->
+        <header class="bg-card shadow-custom sticky top-0 z-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                <h1 class="text-2xl font-extrabold flex items-center text-[var(--color-primary)]">
+                    <i data-lucide="graduation-cap" class="w-6 h-6 mr-2"></i>
+                    Attend.IO
+                </h1>
+                <nav class="hidden md:flex space-x-4">
+                    <button onclick="navigate('dashboard')" class="nav-btn active-nav-btn">Dashboard</button>
+                    <button onclick="navigate('attendance')" class="nav-btn">Mark Attendance</button>
+                    <button onclick="navigate('students')" class="nav-btn">Students</button>
+                    <button onclick="navigate('reports')" class="nav-btn">Reports & Analytics</button>
+                </nav>
+                <div class="flex items-center space-x-4">
+                    <!-- Theme Toggle (Feature 14) -->
+                    <button id="themeToggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-300" aria-label="Toggle theme">
+                        <i id="themeIcon" data-lucide="sun" class="w-5 h-5"></i>
+                    </button>
+                    <!-- Mobile Menu Button -->
+                    <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Mobile Navigation Drawer -->
+            <div id="mobileMenu" class="md:hidden hidden bg-card border-t border-gray-200 dark:border-gray-700">
+                <nav class="flex flex-col p-4 space-y-2">
+                    <button onclick="navigate('dashboard'); closeMobileMenu();" class="nav-btn-mobile active-nav-btn">Dashboard</button>
+                    <button onclick="navigate('attendance'); closeMobileMenu();" class="nav-btn-mobile">Mark Attendance</button>
+                    <button onclick="navigate('students'); closeMobileMenu();" class="nav-btn-mobile">Students</button>
+                    <button onclick="navigate('reports'); closeMobileMenu();" class="nav-btn-mobile">Reports & Analytics</button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Notification Toast Area -->
+        <div id="toast-container" class="fixed top-20 right-5 z-50 space-y-3">
+            <!-- Notifications/Alerts (Feature 10) will appear here -->
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow">
+
+            <!-- 1. Dashboard Page (PHASE 1) -->
+            <section id="dashboard" class="page-content active animate-fadeInSlide">
+                <h2 class="text-4xl font-bold mb-8 text-[var(--color-primary)]">Dashboard Overview</h2>
+                
+                <!-- Summary Cards (Feature 13 - Analytics Dashboard) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Card 1: Total Students -->
+                    <div class="bg-card p-6 rounded-xl shadow-custom border-t-4 border-[var(--color-primary)]">
+                        <i data-lucide="users" class="w-8 h-8 text-[var(--color-primary)] mb-3"></i>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Students</p>
+                        <p id="stat-total-students" class="text-4xl font-extrabold mt-1">0</p>
+                    </div>
+                    <!-- Card 2: Average Attendance -->
+                    <div class="bg-card p-6 rounded-xl shadow-custom border-t-4 border-[var(--color-secondary)]">
+                        <i data-lucide="percent" class="w-8 h-8 text-[var(--color-secondary)] mb-3"></i>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Avg. Attendance</p>
+                        <p id="stat-avg-attendance" class="text-4xl font-extrabold mt-1">0%</p>
+                    </div>
+                    <!-- Card 3: Classes Held -->
+                    <div class="bg-card p-6 rounded-xl shadow-custom border-t-4 border-[var(--color-success)]">
+                        <i data-lucide="calendar-check" class="w-8 h-8 text-[var(--color-success)] mb-3"></i>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Classes Held</p>
+                        <p id="stat-total-classes" class="text-4xl font-extrabold mt-1">0</p>
+                    </div>
+                    <!-- Card 4: Low Attendance Alerts -->
+                    <div class="bg-card p-6 rounded-xl shadow-custom border-t-4 border-[var(--color-danger)]">
+                        <i data-lucide="alert-triangle" class="w-8 h-8 text-[var(--color-danger)] mb-3"></i>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Alerts ( &lt; 75%)</p>
+                        <p id="stat-low-alerts" class="text-4xl font-extrabold mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Quick Actions / Navigation -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
+                    <button onclick="navigate('attendance')" class="action-btn bg-[var(--color-primary)] hover:bg-violet-700">
+                        <i data-lucide="calendar-plus" class="w-6 h-6 mr-2"></i> Mark Today's Attendance
+                    </button>
+                    <button onclick="navigate('students')" class="action-btn bg-yellow-600 hover:bg-yellow-700">
+                        <i data-lucide="user-plus" class="w-6 h-6 mr-2"></i> Add/Manage Students
+                    </button>
+                    <button onclick="navigate('reports')" class="action-btn bg-indigo-600 hover:bg-indigo-700">
+                        <i data-lucide="bar-chart-3" class="w-6 h-6 mr-2"></i> View Detailed Reports
+                    </button>
+                </div>
+
+                <!-- Quick Summary Table (Feature 5) -->
+                <div class="bg-card p-6 rounded-xl shadow-custom">
+                    <h3 class="text-2xl font-semibold mb-4 border-b pb-2">Top 5 Lowest Attendance <span class="text-sm text-gray-500 ml-2">(Need Attention)</span></h3>
+                    <div id="summary-table-container" class="overflow-x-auto">
+                        <!-- Table will be populated by JS -->
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                            <thead class="bg-gray-50 dark:bg-gray-700">
+                                <tr>
+                                    <th class="table-th">Roll No.</th>
+                                    <th class="table-th">Student Name</th>
+                                    <th class="table-th">Dept.</th>
+                                    <th class="table-th text-center">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody id="low-attendance-list" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                <!-- Summary rows go here -->
+                                <tr><td colspan="4" class="py-4 text-center text-gray-500 dark:text-gray-400">Loading student data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Mark Attendance Page (PHASE 1) -->
+            <section id="attendance" class="page-content animate-fadeInSlide">
+                <h2 class="text-4xl font-bold mb-8 text-[var(--color-primary)]">Mark Daily Attendance</h2>
+
+                <!-- Control Panel -->
+                <div class="bg-card p-6 rounded-xl shadow-custom mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center">
+                    <div class="flex-grow">
+                        <label for="attendance-date" class="block text-sm font-medium mb-1">Select Date</label>
+                        <input type="date" id="attendance-date" class="form-input w-full md:w-auto" value="" required onchange="loadAttendanceList()">
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="markAll('P')" class="px-4 py-2 bg-green-500 text-white font-semibold rounded-lg hover:bg-green-600 transition-colors">
+                            <i data-lucide="check-check" class="w-4 h-4 inline-block mr-1"></i> Mark All Present
+                        </button>
+                        <button onclick="markAll('A')" class="px-4 py-2 bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-colors">
+                            <i data-lucide="x" class="w-4 h-4 inline-block mr-1"></i> Mark All Absent
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Attendance List -->
+                <div class="bg-card p-6 rounded-xl shadow-custom">
+                    <h3 class="text-2xl font-semibold mb-4">Students List for <span id="current-date-display">Today</span></h3>
+                    <div id="attendance-list-container" class="space-y-4">
+                        <!-- Students attendance checkboxes will be generated here -->
+                        <p class="text-center text-gray-500 py-8" id="attendance-empty-state">No students added yet. Please go to the 'Students' tab to add students.</p>
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t dark:border-gray-700" id="save-attendance-area" style="display:none;">
+                        <button onclick="saveAttendance()" class="w-full action-btn bg-[var(--color-secondary)] hover:bg-pink-700">
+                            <i data-lucide="save" class="w-6 h-6 mr-2"></i> Save Attendance for this Date
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Student Management Page (PHASE 1) -->
+            <section id="students" class="page-content animate-fadeInSlide">
+                <h2 class="text-4xl font-bold mb-8 text-[var(--color-primary)]">Student Management</h2>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Column 1: Add/Edit Student Form (Feature 2 & 7) -->
+                    <div class="lg:col-span-1 bg-card p-6 rounded-xl shadow-custom h-fit">
+                        <h3 id="student-form-title" class="text-2xl font-semibold mb-4">Add New Student</h3>
+                        <form id="student-form" onsubmit="handleStudentForm(event)">
+                            <input type="hidden" id="student-id" value="">
+                            
+                            <div class="mb-4">
+                                <label for="student-name" class="form-label">Name</label>
+                                <input type="text" id="student-name" class="form-input" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="student-roll" class="form-label">Roll Number / ID</label>
+                                <input type="text" id="student-roll" class="form-input" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="student-dept" class="form-label">Department</label>
+                                <select id="student-dept" class="form-select" required>
+                                    <option value="">Select Department</option>
+                                    <option value="CS">Computer Science</option>
+                                    <option value="MECH">Mechanical Eng.</option>
+                                    <option value="CIVIL">Civil Eng.</option>
+                                    <option value="EE">Electrical Eng.</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label for="student-year" class="form-label">Year / Section</label>
+                                <input type="text" id="student-year" class="form-input" placeholder="e.g., 3rd Year / A" required>
+                            </div>
+                            
+                            <div class="flex gap-3">
+                                <button type="submit" id="student-submit-btn" class="flex-1 action-btn bg-[var(--color-primary)] hover:bg-violet-700 transition-colors">
+                                    <i data-lucide="save" class="w-4 h-4 mr-2"></i> Add Student
+                                </button>
+                                <button type="button" onclick="clearStudentForm()" class="px-4 py-2 bg-gray-400 text-white rounded-lg hover:bg-gray-500 transition-colors">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Column 2 & 3: Student List (Feature 6 - Search & Filter) -->
+                    <div class="lg:col-span-2 bg-card p-6 rounded-xl shadow-custom">
+                        <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-3">
+                            <h3 class="text-2xl font-semibold">Registered Students (<span id="student-count">0</span>)</h3>
+                            <input type="text" id="student-search" oninput="displayStudents()" class="form-input w-full sm:w-64" placeholder="Search by name or roll...">
+                        </div>
+
+                        <div id="student-list-container" class="overflow-x-auto">
+                            <!-- Student List will be populated by JS -->
+                            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                <thead class="bg-gray-50 dark:bg-gray-700">
+                                    <tr>
+                                        <th class="table-th">Roll No.</th>
+                                        <th class="table-th">Name</th>
+                                        <th class="table-th">Dept.</th>
+                                        <th class="table-th text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="student-list" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                    <tr><td colspan="4" class="py-4 text-center text-gray-500 dark:text-gray-400">No students found. Use the form to add one!</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Reports & Analytics Page (PHASE 2/3) -->
+            <section id="reports" class="page-content animate-fadeInSlide">
+                <h2 class="text-4xl font-bold mb-8 text-[var(--color-primary)]">Reports & Analytics</h2>
+
+                <!-- Reporting Controls (Feature 6 & 8) -->
+                <div class="bg-card p-6 rounded-xl shadow-custom mb-6 flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
+                    <select id="report-filter-student" onchange="generateReport()" class="form-select flex-grow">
+                        <option value="all">Overall Class Report</option>
+                        <!-- Student options populated by JS -->
+                    </select>
+                    <button onclick="exportData()" class="px-4 py-2 bg-green-500 text-white font-semibold rounded-lg hover:bg-green-600 transition-colors flex items-center justify-center">
+                        <i data-lucide="download" class="w-4 h-4 inline-block mr-2"></i> Export Data (JSON)
+                    </button>
+                </div>
+
+                <!-- Main Report Area -->
+                <div id="main-report-content" class="space-y-6">
+                    <!-- Overall Class Attendance Chart (Feature 9) -->
+                    <div class="bg-card p-6 rounded-xl shadow-custom">
+                        <h3 class="text-2xl font-semibold mb-4">Overall Attendance Distribution</h3>
+                        <div class="h-64">
+                            <canvas id="overallAttendanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Individual Student Report (Feature 4) -->
+                    <div id="individual-report-card" class="bg-card p-6 rounded-xl shadow-custom" style="display: none;">
+                        <h3 id="report-student-name" class="text-2xl font-semibold mb-4">Individual Report</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <p><strong>Roll No:</strong> <span id="report-student-roll"></span></p>
+                            <p><strong>Department:</strong> <span id="report-student-dept"></span></p>
+                            <p><strong>Total Attended:</strong> <span id="report-attended-days"></span></p>
+                        </div>
+                        <p class="text-4xl font-extrabold mb-4" id="report-student-percentage">--</p>
+
+                        <h4 class="text-xl font-medium mb-3 border-t pt-3 dark:border-gray-700">Attendance History</h4>
+                        <div id="student-history-table-container" class="overflow-x-auto h-64 overflow-y-auto">
+                            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                <thead class="bg-gray-50 dark:bg-gray-700 sticky top-0">
+                                    <tr>
+                                        <th class="table-th">Date</th>
+                                        <th class="table-th text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="student-history-list" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                    <!-- History rows go here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-card border-t border-gray-200 dark:border-gray-700 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                Attendance.IO | Built with pure HTML, Tailwind CSS, & JavaScript. | Data saved locally.
+            </div>
+        </footer>
+    </div>
+
+    <!-- Custom Modal/Message Box (Replaces alert/confirm) -->
+    <div id="customModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-card rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4 animate-fadeInSlide">
+            <h3 id="modalTitle" class="text-xl font-bold text-[var(--color-primary)]"></h3>
+            <p id="modalMessage" class="text-default"></p>
+            <div id="modalButtons" class="flex justify-end space-x-3">
+                <!-- Buttons populated by JS -->
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    // --- GLOBAL DATA STRUCTURES & UTILITIES ---
+
+    // Define Global Data Keys (Feature 15: Autosave & Offline Work)
+    const STORAGE_KEYS = {
+        STUDENTS: 'ams_students',
+        ATTENDANCE: 'ams_attendance',
+        THEME: 'ams_theme',
+    };
+
+    let students = [];
+    let attendanceRecords = {}; // { 'YYYY-MM-DD': { studentId: 'P'/'A' } }
+    let chartInstance = null; // To hold the Chart.js instance
+
+    // Simple UUID generator (for student IDs)
+    const generateId = () => crypto.randomUUID();
+
+    // Local Storage Wrapper
+    const storage = {
+        load: (key) => {
+            try {
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : null;
+            } catch (e) {
+                console.error("Error loading from localStorage", e);
+                return null;
+            }
+        },
+        save: (key, data) => {
+            try {
+                localStorage.setItem(key, JSON.stringify(data));
+            } catch (e) {
+                console.error("Error saving to localStorage", e);
+            }
+        }
+    };
+
+    // Notification System (Feature 10)
+    const showToast = (message, type = 'success') => {
+        const container = document.getElementById('toast-container');
+        const colorMap = {
+            success: 'bg-green-500',
+            error: 'bg-red-500',
+            info: 'bg-blue-500',
+            warning: 'bg-yellow-500'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `${colorMap[type]} text-white px-4 py-3 rounded-xl shadow-lg transition-all duration-300 transform translate-x-full opacity-0`;
+        toast.textContent = message;
+
+        container.appendChild(toast);
+
+        // Animate in
+        setTimeout(() => {
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.add('translate-x-0', 'opacity-100');
+        }, 10);
+
+        // Animate out and remove
+        setTimeout(() => {
+            toast.classList.remove('translate-x-0', 'opacity-100');
+            toast.classList.add('translate-x-full', 'opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    };
+
+    // Modal/Confirmation (Replaces alert/confirm)
+    const customModal = (title, message, isConfirm = false, onConfirm = () => {}) => {
+        const modal = document.getElementById('customModal');
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        const buttonContainer = document.getElementById('modalButtons');
+        buttonContainer.innerHTML = '';
+
+        const close = () => modal.classList.add('hidden');
+
+        const okBtn = document.createElement('button');
+        okBtn.className = 'px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg hover:bg-violet-700 transition-colors';
+        okBtn.textContent = isConfirm ? 'Cancel' : 'OK';
+        okBtn.onclick = close;
+        buttonContainer.appendChild(okBtn);
+
+        if (isConfirm) {
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = 'px-4 py-2 bg-[var(--color-danger)] text-white rounded-lg hover:bg-red-700 transition-colors';
+            confirmBtn.textContent = 'Confirm Delete';
+            confirmBtn.onclick = () => {
+                onConfirm();
+                close();
+            };
+            buttonContainer.appendChild(confirmBtn);
+        }
+
+        modal.classList.remove('hidden');
+    };
+
+    // --- NAVIGATION & UI LOGIC ---
+
+    const navigate = (pageId) => {
+        const pages = document.querySelectorAll('.page-content');
+        const navButtons = document.querySelectorAll('.nav-btn, .nav-btn-mobile');
+
+        pages.forEach(page => {
+            page.classList.remove('active');
+            if (page.id === pageId) {
+                page.classList.add('active');
+            }
+        });
+
+        navButtons.forEach(btn => {
+            btn.classList.remove('active-nav-btn');
+            if (btn.onclick && btn.onclick.toString().includes(`Maps('${pageId}')`)) {
+                btn.classList.add('active-nav-btn');
+            }
+        });
+
+        // Run specific page load logic
+        if (pageId === 'dashboard') {
+            updateDashboard();
+        } else if (pageId === 'attendance') {
+            loadAttendanceList();
+        } else if (pageId === 'students') {
+            displayStudents();
+        } else if (pageId === 'reports') {
+            generateReport(); // Default report load
+        }
+    };
+
+    const closeMobileMenu = () => {
+        document.getElementById('mobileMenu').classList.add('hidden');
+    };
+
+    // Helper for navigation button styling
+    document.head.insertAdjacentHTML('beforeend', `
+        <style>
+            .nav-btn {
+                @apply px-3 py-2 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors;
+            }
+            .nav-btn-mobile {
+                @apply px-3 py-2 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left;
+            }
+            .active-nav-btn {
+                @apply text-white bg-[var(--color-primary)] hover:bg-violet-600 dark:bg-violet-600 dark:hover:bg-violet-700;
+            }
+            .action-btn {
+                @apply flex items-center justify-center px-6 py-3 rounded-xl font-bold text-white shadow-md transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98];
+            }
+            .form-input, .form-select {
+                @apply w-full p-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 rounded-lg focus:ring-2 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] dark:text-white transition-colors;
+            }
+            .form-label {
+                @apply block text-sm font-medium mb-1 dark:text-gray-300;
+            }
+            .table-th {
+                @apply px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400;
+            }
+            .table-td {
+                @apply px-6 py-4 whitespace-nowrap text-sm text-default;
+            }
+        </style>
+    `);
+
+
+    // --- THEME TOGGLE (Feature 14) ---
+
+    const initTheme = () => {
+        const savedTheme = storage.load(STORAGE_KEYS.THEME) || 'light';
+        setTheme(savedTheme);
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const newTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            setTheme(newTheme);
+            storage.save(STORAGE_KEYS.THEME, newTheme);
+            showToast(newTheme === 'dark' ? "Dark Mode Activated" : "Light Mode Activated", 'info');
+            // Re-render dashboard/reports to reflect theme change on charts
+            if(document.querySelector('#dashboard.active')) updateDashboard();
+            if(document.querySelector('#reports.active')) generateReport();
+        });
+    };
+
+    const setTheme = (theme) => {
+        const icon = document.getElementById('themeIcon');
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            icon.setAttribute('data-lucide', 'moon');
+        } else {
+            document.documentElement.classList.remove('dark');
+            icon.setAttribute('data-lucide', 'sun');
+        }
+        lucide.createIcons(); // Re-render icon
+    };
+
+
+    // --- STUDENT MANAGEMENT (PHASE 1 - CRUD) ---
+
+    const loadData = () => {
+        students = storage.load(STORAGE_KEYS.STUDENTS) || [];
+        attendanceRecords = storage.load(STORAGE_KEYS.ATTENDANCE) || {};
+    };
+
+    const saveStudents = () => {
+        storage.save(STORAGE_KEYS.STUDENTS, students);
+        updateDashboard();
+        loadStudentReportFilter();
+    };
+
+    const handleStudentForm = (event) => {
+        event.preventDefault();
+        const id = document.getElementById('student-id').value;
+        const name = document.getElementById('student-name').value.trim();
+        const roll = document.getElementById('student-roll').value.trim();
+        const dept = document.getElementById('student-dept').value;
+        const year = document.getElementById('student-year').value.trim();
+
+        // Prevent duplicate roll numbers (Feature 2)
+        const isDuplicate = students.some(s => s.roll === roll && s.id !== id);
+        if (isDuplicate) {
+            showToast('Roll number already exists. Please use a unique ID.', 'error');
+            return;
+        }
+
+        if (id) {
+            // Edit existing student (Feature 7)
+            const index = students.findIndex(s => s.id === id);
+            if (index !== -1) {
+                students[index] = { ...students[index], name, roll, dept, year };
+                showToast(`Student ${name} updated successfully!`);
+            }
+        } else {
+            // Add new student (Feature 2)
+            const newStudent = { id: generateId(), name, roll, dept, year };
+            students.push(newStudent);
+            showToast(`New student ${name} added!`);
+        }
+
+        saveStudents();
+        clearStudentForm();
+        displayStudents();
+    };
+
+    const clearStudentForm = () => {
+        document.getElementById('student-id').value = '';
+        document.getElementById('student-form-title').textContent = 'Add New Student';
+        document.getElementById('student-submit-btn').innerHTML = '<i data-lucide="save" class="w-4 h-4 mr-2"></i> Add Student';
+        document.getElementById('student-name').value = '';
+        document.getElementById('student-roll').value = '';
+        document.getElementById('student-dept').value = '';
+        document.getElementById('student-year').value = '';
+        document.getElementById('student-roll').removeAttribute('disabled');
+        lucide.createIcons();
+    };
+
+    const editStudent = (id) => {
+        const student = students.find(s => s.id === id);
+        if (student) {
+            document.getElementById('student-id').value = student.id;
+            document.getElementById('student-form-title').textContent = `Edit Student: ${student.name}`;
+            document.getElementById('student-submit-btn').innerHTML = '<i data-lucide="save" class="w-4 h-4 mr-2"></i> Update Student';
+            document.getElementById('student-name').value = student.name;
+            document.getElementById('student-roll').value = student.roll;
+            document.getElementById('student-dept').value = student.dept;
+            document.getElementById('student-year').value = student.year;
+            // Roll is typically immutable in a simple system, but allow editing here for flexibility
+            // document.getElementById('student-roll').setAttribute('disabled', 'true');
+            lucide.createIcons();
+            showToast(`Editing student ${student.name}. Roll can be changed, but must remain unique.`, 'info');
+            // Scroll to form on mobile
+            document.getElementById('student-form').scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    const deleteStudent = (id, name) => {
+        customModal(
+            'Confirm Deletion',
+            `Are you sure you want to permanently delete student: ${name} (ID: ${students.find(s => s.id === id)?.roll})? This will also remove all their attendance records.`,
+            true,
+            () => {
+                students = students.filter(s => s.id !== id);
+
+                // Remove attendance records for this student
+                Object.keys(attendanceRecords).forEach(date => {
+                    delete attendanceRecords[date][id];
+                    if (Object.keys(attendanceRecords[date]).length === 0) {
+                        delete attendanceRecords[date]; // Remove date key if empty
+                    }
+                });
+
+                storage.save(STORAGE_KEYS.ATTENDANCE, attendanceRecords);
+                saveStudents();
+                displayStudents();
+                showToast(`Student ${name} deleted successfully!`, 'error');
+            }
+        );
+    };
+
+    const displayStudents = () => {
+        const container = document.getElementById('student-list');
+        const countSpan = document.getElementById('student-count');
+        const search = document.getElementById('student-search').value.toLowerCase();
+        
+        const filteredStudents = students.filter(s => 
+            s.name.toLowerCase().includes(search) || 
+            s.roll.toLowerCase().includes(search)
+        );
+
+        container.innerHTML = filteredStudents.length > 0
+            ? filteredStudents.map(s => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                    <td class="table-td font-semibold">${s.roll}</td>
+                    <td class="table-td">${s.name}</td>
+                    <td class="table-td">${s.dept} (${s.year})</td>
+                    <td class="table-td text-center">
+                        <button onclick="editStudent('${s.id}')" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-200 mr-3" aria-label="Edit student ${s.name}">
+                            <i data-lucide="edit" class="w-4 h-4 inline-block"></i>
+                        </button>
+                        <button onclick="deleteStudent('${s.id}', '${s.name}')" class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200" aria-label="Delete student ${s.name}">
+                            <i data-lucide="trash-2" class="w-4 h-4 inline-block"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('')
+            : `<tr><td colspan="4" class="py-4 text-center text-gray-500 dark:text-gray-400">No students found matching "${search}".</td></tr>`;
+
+        countSpan.textContent = students.length;
+        lucide.createIcons();
+    };
+
+    // --- ATTENDANCE MARKING (PHASE 1) ---
+
+    const getFormattedDate = (date) => {
+        const d = date || new Date();
+        return d.toISOString().split('T')[0];
+    };
+
+    const loadAttendanceList = (date = getFormattedDate(document.getElementById('attendance-date').value)) => {
+        const container = document.getElementById('attendance-list-container');
+        const emptyState = document.getElementById('attendance-empty-state');
+        const saveArea = document.getElementById('save-attendance-area');
+        const dateInput = document.getElementById('attendance-date');
+
+        dateInput.value = date;
+        document.getElementById('current-date-display').textContent = date;
+
+        if (students.length === 0) {
+            container.innerHTML = '';
+            emptyState.style.display = 'block';
+            saveArea.style.display = 'none';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+        saveArea.style.display = 'block';
+
+        const existingRecord = attendanceRecords[date] || {};
+
+        container.innerHTML = students.map(s => {
+            const status = existingRecord[s.id] || 'P'; // Default to Present
+            const presentChecked = status === 'P' ? 'checked' : '';
+            const absentChecked = status === 'A' ? 'checked' : '';
+            
+            return `
+                <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center shadow-sm">
+                    <div class="flex-grow">
+                        <p class="font-bold text-lg">${s.name}</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">${s.roll} | ${s.dept}, ${s.year}</p>
+                    </div>
+                    <div class="flex space-x-4 mt-3 sm:mt-0 attendance-controls" data-student-id="${s.id}">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="radio" name="status-${s.id}" value="P" ${presentChecked} class="h-5 w-5 text-green-600 focus:ring-green-500 attendance-radio" onclick="updateAttendanceUI(this)">
+                            <span class="ml-2 font-medium text-green-600">Present</span>
+                        </label>
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="radio" name="status-${s.id}" value="A" ${absentChecked} class="h-5 w-5 text-red-600 focus:ring-red-500 attendance-radio" onclick="updateAttendanceUI(this)">
+                            <span class="ml-2 font-medium text-red-600">Absent</span>
+                        </label>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    };
+    
+    // Feature 5: Color code attendance controls (visual feedback)
+    const updateAttendanceUI = (radio) => {
+        const parent = radio.closest('.attendance-controls');
+        const status = radio.value;
+        
+        parent.querySelectorAll('label').forEach(label => {
+            label.classList.remove('bg-green-100', 'bg-red-100', 'dark:bg-green-900', 'dark:bg-red-900');
+        });
+
+        if (status === 'P') {
+            radio.closest('label').classList.add('bg-green-100', 'dark:bg-green-900', 'p-2', 'rounded');
+        } else if (status === 'A') {
+            radio.closest('label').classList.add('bg-red-100', 'dark:bg-red-900', 'p-2', 'rounded');
+        }
+    };
+
+    const markAll = (status) => {
+        const date = document.getElementById('attendance-date').value;
+        if (!date) {
+            showToast('Please select a date first.', 'warning');
+            return;
+        }
+        
+        students.forEach(s => {
+            const radio = document.querySelector(`input[name="status-${s.id}"][value="${status}"]`);
+            if (radio) {
+                radio.checked = true;
+                updateAttendanceUI(radio);
+            }
+        });
+        showToast(`All students marked ${status === 'P' ? 'Present' : 'Absent'} for ${date}.`, 'info');
+    };
+
+    const saveAttendance = () => {
+        const date = document.getElementById('attendance-date').value;
+        if (!date) {
+            showToast('Cannot save. Please select a date.', 'error');
+            return;
+        }
+
+        const dailyRecord = {};
+        let missingCount = 0;
+
+        students.forEach(s => {
+            const radio = document.querySelector(`input[name="status-${s.id}"]:checked`);
+            if (radio) {
+                dailyRecord[s.id] = radio.value;
+            } else {
+                missingCount++;
+            }
+        });
+
+        if (missingCount > 0) {
+            customModal(
+                'Attendance Incomplete',
+                `You have not marked attendance for ${missingCount} student(s). Do you want to save the current record anyway? Unmarked students will be treated as absent.`,
+                true,
+                () => {
+                    students.forEach(s => {
+                        if (!dailyRecord[s.id]) { dailyRecord[s.id] = 'A'; } // Default unmarked to Absent
+                    });
+                    finalizeSave(date, dailyRecord);
+                }
+            );
+        } else {
+            finalizeSave(date, dailyRecord);
+        }
+    };
+
+    const finalizeSave = (date, dailyRecord) => {
+        attendanceRecords[date] = dailyRecord;
+        storage.save(STORAGE_KEYS.ATTENDANCE, attendanceRecords);
+        showToast(`Attendance for ${date} saved successfully!`, 'success');
+        updateDashboard();
+    };
+
+
+    // --- DASHBOARD & SUMMARY LOGIC (PHASE 1) ---
+
+    const calculateStudentStats = (studentId) => {
+        let attended = 0;
+        let totalClasses = 0;
+
+        Object.keys(attendanceRecords).forEach(date => {
+            if (attendanceRecords[date][studentId]) {
+                totalClasses++;
+                if (attendanceRecords[date][studentId] === 'P') {
+                    attended++;
+                }
+            }
+        });
+
+        const percentage = totalClasses > 0 ? ((attended / totalClasses) * 100).toFixed(1) : 0;
+        return { attended, totalClasses, percentage: parseFloat(percentage) };
+    };
+
+    const updateDashboard = () => {
+        let totalPresentDays = 0;
+        let totalClasses = Object.keys(attendanceRecords).length;
+        let lowAttendanceCount = 0;
+        let allStats = [];
+
+        // Calculate stats for all students
+        students.forEach(s => {
+            const stats = calculateStudentStats(s.id);
+            totalPresentDays += stats.attended;
+            s.percentage = stats.percentage;
+            s.totalClasses = stats.totalClasses;
+
+            if (stats.percentage < 75 && stats.totalClasses > 0) {
+                lowAttendanceCount++;
+            }
+            allStats.push({ ...s, ...stats });
+        });
+
+        // Calculate overall average
+        const totalPossibleAttendance = students.length * totalClasses;
+        const avgAttendance = totalPossibleAttendance > 0 
+            ? ((totalPresentDays / totalPossibleAttendance) * 100).toFixed(1) 
+            : 0;
+
+        // Update Summary Cards
+        document.getElementById('stat-total-students').textContent = students.length;
+        document.getElementById('stat-avg-attendance').textContent = `${avgAttendance}%`;
+        document.getElementById('stat-total-classes').textContent = totalClasses;
+        document.getElementById('stat-low-alerts').textContent = lowAttendanceCount;
+
+        // Update Low Attendance Summary Table (Feature 5)
+        const lowAttendanceList = document.getElementById('low-attendance-list');
+        const topLow = allStats
+            .filter(s => s.totalClasses > 0) // Only show students with at least one record
+            .sort((a, b) => a.percentage - b.percentage)
+            .slice(0, 5); // Top 5 lowest
+
+        if (topLow.length === 0) {
+            lowAttendanceList.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-gray-500 dark:text-gray-400">All students have 100% attendance or no records yet.</td></tr>`;
+        } else {
+            lowAttendanceList.innerHTML = topLow.map(s => {
+                let colorClass = 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+                if (s.percentage < 75) colorClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+                if (s.percentage < 50) colorClass = 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+
+                return `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                        <td class="table-td font-semibold">${s.roll}</td>
+                        <td class="table-td">${s.name}</td>
+                        <td class="table-td">${s.dept}</td>
+                        <td class="table-td text-center">
+                            <span class="px-3 inline-flex text-xs leading-5 font-semibold rounded-full ${colorClass}">
+                                ${s.percentage}%
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // Re-generate chart on dashboard load (if visible)
+        if (document.querySelector('#dashboard.active')) {
+            renderOverallChart(allStats);
+        }
+    };
+
+    // --- REPORTS & CHART LOGIC (PHASE 2) ---
+
+    const loadStudentReportFilter = () => {
+        const select = document.getElementById('report-filter-student');
+        const currentValue = select.value;
+        select.innerHTML = '<option value="all">Overall Class Report</option>';
+        
+        students.sort((a, b) => a.name.localeCompare(b.name)).forEach(s => {
+            const option = document.createElement('option');
+            option.value = s.id;
+            option.textContent = `${s.name} (${s.roll})`;
+            select.appendChild(option);
+        });
+
+        // Retain selection if possible
+        if (currentValue && students.some(s => s.id === currentValue)) {
+            select.value = currentValue;
+        }
+    };
+
+    const generateReport = () => {
+        const studentId = document.getElementById('report-filter-student').value;
+        const overallCard = document.getElementById('overallAttendanceChart').closest('.bg-card');
+        const individualCard = document.getElementById('individual-report-card');
+        
+        if (studentId === 'all') {
+            overallCard.style.display = 'block';
+            individualCard.style.display = 'none';
+            updateDashboard(); // Re-renders the chart with all students
+        } else {
+            overallCard.style.display = 'none';
+            individualCard.style.display = 'block';
+            renderIndividualReport(studentId);
+        }
+    };
+
+    const renderOverallChart = (stats) => {
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        const canvas = document.getElementById('overallAttendanceChart');
+        const ctx = canvas.getContext('2d');
+        
+        const labels = stats.map(s => s.roll);
+        const data = stats.map(s => s.percentage);
+
+        // Define colors based on percentage (Feature 5)
+        const backgroundColors = data.map(p => {
+            if (p >= 75) return 'rgba(16, 185, 129, 0.8)'; // Green
+            if (p >= 50) return 'rgba(245, 158, 11, 0.8)';  // Yellow
+            return 'rgba(239, 68, 68, 0.8)';                 // Red
+        });
+        const borderColors = data.map(p => {
+            if (p >= 75) return 'rgba(16, 185, 129, 1)';
+            if (p >= 50) return 'rgba(245, 158, 11, 1)';
+            return 'rgba(239, 68, 68, 1)';
+        });
+        
+        // Dynamic text color for Chart.js based on theme
+        const chartTextColor = document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#1f2937';
+
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Attendance Percentage (%)',
+                    data: data,
+                    backgroundColor: backgroundColors,
+                    borderColor: borderColors,
+                    borderWidth: 1,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    title: {
+                        display: true,
+                        text: 'Overall Student Attendance Performance',
+                        color: chartTextColor
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: { display: true, text: 'Percentage (%)', color: chartTextColor },
+                        grid: { color: document.documentElement.classList.contains('dark') ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' },
+                        ticks: { color: chartTextColor }
+                    },
+                    x: {
+                        title: { display: true, text: 'Student Roll Number', color: chartTextColor },
+                        grid: { display: false },
+                        ticks: { color: chartTextColor }
+                    }
+                }
+            }
+        });
+    };
+
+    const renderIndividualReport = (studentId) => {
+        const student = students.find(s => s.id === studentId);
+        if (!student) return;
+
+        const stats = calculateStudentStats(studentId);
+        
+        document.getElementById('report-student-name').textContent = student.name;
+        document.getElementById('report-student-roll').textContent = student.roll;
+        document.getElementById('report-student-dept').textContent = `${student.dept}, ${student.year}`;
+        document.getElementById('report-attended-days').textContent = `${stats.attended} / ${stats.totalClasses}`;
+
+        const percentageSpan = document.getElementById('report-student-percentage');
+        percentageSpan.textContent = `${stats.percentage}%`;
+
+        // Color coding for percentage text (Feature 5)
+        percentageSpan.classList.remove('text-green-600', 'text-yellow-600', 'text-red-600');
+        if (stats.percentage >= 75) percentageSpan.classList.add('text-green-600');
+        else if (stats.percentage >= 50) percentageSpan.classList.add('text-yellow-600');
+        else percentageSpan.classList.add('text-red-600');
+
+        const historyList = document.getElementById('student-history-list');
+        historyList.innerHTML = '';
+
+        const dates = Object.keys(attendanceRecords).sort().reverse();
+        
+        dates.forEach(date => {
+            const status = attendanceRecords[date][student.id];
+            if (status) {
+                const statusText = status === 'P' ? 'Present' : 'Absent';
+                const color = status === 'P' ? 'bg-green-500' : 'bg-red-500';
+                
+                const row = `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                        <td class="table-td font-medium">${date}</td>
+                        <td class="table-td text-center">
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full text-white ${color}">
+                                ${statusText}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+                historyList.insertAdjacentHTML('beforeend', row);
+            }
+        });
+        
+        if (dates.length === 0 || historyList.innerHTML === '') {
+             historyList.innerHTML = `<tr><td colspan="2" class="py-4 text-center text-gray-500 dark:text-gray-400">No attendance records found for this student.</td></tr>`;
+        }
+    };
+
+    // --- EXPORT/IMPORT DATA (PHASE 2 - Feature 8) ---
+    
+    const exportData = () => {
+        const backupData = {
+            students: students,
+            attendanceRecords: attendanceRecords,
+            timestamp: new Date().toISOString()
+        };
+        const dataStr = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `attendance_backup_${getFormattedDate()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Data exported successfully as JSON file!', 'success');
+    };
+
+    // --- INITIALIZATION ---
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        initTheme();
+        
+        // Set attendance date to today by default
+        const today = getFormattedDate();
+        document.getElementById('attendance-date').value = today;
+
+        // Initialize UI components
+        updateDashboard();
+        loadStudentReportFilter();
+        loadAttendanceList(today);
+        
+        // Mobile Menu Toggle
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        });
+
+        // Ensure lucide icons are rendered after DOM is fully loaded
+        lucide.createIcons();
+    });
+</script>
